@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard - SETIMS</title>
+    <meta name="color-scheme" content="light dark">
+<script>
+    // Force Tailwind to use class-based dark mode
+    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark')
+    } else {
+        document.documentElement.classList.remove('dark')
+    }
+</script>
+    <script src="https://cdn.tailwindcss.com"></script>
+     <script>
+    tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {}
+        }
+    }
+</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth_guard.js') }}"></script>
+</head>
+<body class="bg-white text-gray-900 transition-colors duration-500 dark:bg-slate-900 dark:text-white">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-indigo-900 text-white p-6 hidden lg:block dark:bg-slate-800 border-r dark:border-slate-700">
+            <h1 class="text-2xl font-bold mb-10 text-white">SETIMS</h1>
+            <nav class="space-y-4">
+                <a href="/dashboard/teacher.html" class="flex items-center space-x-3 bg-indigo-800 p-3 rounded-xl dark:bg-indigo-600"><i class="fas fa-home"></i><span>Dashboard</span></a>
+                <a href="#" class="flex items-center space-x-3 hover:bg-indigo-800 p-3 rounded-xl transition dark:hover:bg-slate-700"><i class="fas fa-bell"></i><span>Notifications</span></a>
+                <a href="/community.html" class="flex items-center space-x-3 hover:bg-indigo-800 p-3 rounded-xl transition dark:hover:bg-slate-700"><i class="fas fa-comments"></i><span>Community</span></a>
+                <a href="/profile.html" class="flex items-center space-x-3 hover:bg-indigo-800 p-3 rounded-xl transition dark:hover:bg-slate-700"><i class="fas fa-user"></i><span>Profile</span></a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-8 bg-white dark:bg-slate-900">
+            <header class="flex justify-between items-center mb-10">
+                <h2 class="text-2xl font-bold">Teacher Dashboard</h2>
+                <div class="flex items-center space-x-6">
+                    <!-- Global Search -->
+                    <div class="relative hidden md:block">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="globalSearch" placeholder="Search ID, College..." class="pl-12 pr-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-indigo-500 outline-none dark:bg-slate-800 dark:border-slate-700 w-64 transition-all focus:w-80">
+                    </div>
+ <button id="theme-toggle" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors" title="Toggle dark mode">
+        <i class="fas fa-moon text-gray-600 dark:text-yellow-400"></i>
+    </button>
+                    <div class="relative cursor-pointer" id="notificationBell">
+                        <i class="fas fa-bell text-2xl text-gray-600 dark:text-gray-400"></i>
+                        <span id="notificationBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center hidden">0</span>
+                    </div>
+                    <div class="flex items-center space-x-4 border-l pl-6 dark:border-slate-700">
+                        <span id="userName" class="font-semibold text-gray-600 dark:text-gray-300">Teacher</span>
+                        <button id="logoutBtn" class="text-red-600 hover:text-red-700 font-bold transition">Logout</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Teacher Info -->
+            <div class="grid lg:grid-cols-3 gap-8 mb-10">
+                <div class="bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-4 dark:bg-slate-800 dark:border-slate-700">
+                    <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-xl dark:bg-indigo-900 dark:text-indigo-300">
+                        <i class="fas fa-university"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-500 dark:text-gray-400">Allocated College</div>
+                        <div class="font-bold text-lg" id="allocatedCollege">Not Allocated</div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-4 dark:bg-slate-800 dark:border-slate-700">
+                    <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-xl dark:bg-indigo-900 dark:text-indigo-300">
+                        <i class="fas fa-door-open"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-500 dark:text-gray-400">Assigned Hall</div>
+                        <div class="font-bold text-lg" id="assignedHall">Not Assigned</div>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center space-x-4 dark:bg-slate-800 dark:border-slate-700">
+                    <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-xl dark:bg-indigo-900 dark:text-indigo-300">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-500 dark:text-gray-400">Exam Time</div>
+                        <div class="font-bold text-lg" id="examTime">TBD</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications -->
+            <section class="bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100 dark:bg-slate-800 dark:border-slate-700">
+                <h3 class="text-xl font-bold mb-6">Recent Notifications</h3>
+                <div class="space-y-4" id="notificationsList">
+                    <!-- Notifications injected here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // Theme Management handled by theme.js
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.role !== 'teacher') window.location.href = '/login.html';
+        document.getElementById('userName').innerText = user.name;
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/api/logout', { method: 'POST' });
+            localStorage.clear();
+            window.location.href = '/login.html';
+        });
+
+        async function fetchDashboardInfo() {
+            const res = await fetch('/api/teacher/dashboard-info');
+            const data = await res.json();
+            document.getElementById('allocatedCollege').innerText = data.allocated_college;
+            document.getElementById('userName').innerText = data.name;
+        }
+
+        async function fetchAllocations() {
+            const res = await fetch('/api/teacher/allocations');
+            const data = await res.json();
+            if (data.length > 0) {
+                document.getElementById('assignedHall').innerText = `Hall ${data[0].hall}`;
+                document.getElementById('examTime').innerText = data[0].date;
+            } else {
+                document.getElementById('assignedHall').innerText = "Not Assigned";
+                document.getElementById('examTime').innerText = "TBD";
+            }
+        }
+
+        async function fetchNotifications() {
+            const res = await fetch('/api/notifications');
+            const data = await res.json();
+            const list = document.getElementById('notificationsList');
+            const badge = document.getElementById('notificationBadge');
+            
+            if (data.unread_count > 0) {
+                badge.innerText = data.unread_count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            if (data.notifications.length > 0) {
+                list.innerHTML = data.notifications.map(n => `
+                    <div class="p-4 ${n.is_read ? 'bg-gray-50 dark:bg-gray-800/50' : 'bg-indigo-50 dark:bg-indigo-900/20'} rounded-xl border border-indigo-100 dark:border-indigo-800 flex justify-between items-start">
+                        <div>
+                            <div class="font-bold text-indigo-900 dark:text-indigo-300">${n.title}</div>
+                            <p class="text-indigo-700 text-sm dark:text-indigo-400">${n.message}</p>
+                            <span class="text-xs text-indigo-500 mt-2 block dark:text-indigo-600">${n.created_at}</span>
+                        </div>
+                        ${!n.is_read ? `<button onclick="markAsRead(${n.id})" class="text-xs text-indigo-600 font-bold hover:underline">Mark as Read</button>` : ''}
+                    </div>
+                `).join('');
+            } else {
+                list.innerHTML = '<p class="text-gray-500 italic dark:text-gray-400">No new notifications</p>';
+            }
+        }
+
+        async function markAsRead(id) {
+            await fetch(`/api/notifications/mark-read/${id}`, { method: 'PUT' });
+            fetchNotifications();
+        }
+
+        // Search UI Placeholder logic
+        const globalSearch = document.getElementById('globalSearch');
+        globalSearch.addEventListener('input', (e) => {
+            // Placeholder for search logic
+        });
+
+        fetchDashboardInfo();
+        fetchAllocations();
+        fetchNotifications();
+    </script>
+</body>
+</html>

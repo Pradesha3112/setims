@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Main Admin Dashboard - SETIMS</title>
+    <meta name="color-scheme" content="light dark">
+<script>
+    // Force Tailwind to use class-based dark mode
+    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark')
+    } else {
+        document.documentElement.classList.remove('dark')
+    }
+</script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {}
+        }
+    }
+</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/auth_guard.js') }}"></script>
+</head>
+<body class="bg-white text-gray-900 transition-colors duration-500 dark:bg-slate-900 dark:text-white">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-blue-900 text-white p-6 hidden lg:block dark:bg-slate-800 border-r dark:border-slate-700">
+            <h1 class="text-2xl font-bold mb-10 text-white">SETIMS</h1>
+            <nav class="space-y-4">
+                <a href="/dashboard/main_admin.html" class="flex items-center space-x-3 bg-blue-800 p-3 rounded-xl dark:bg-blue-600"><i class="fas fa-home"></i><span>Dashboard</span></a>
+                <a href="#" class="flex items-center space-x-3 hover:bg-blue-800 p-3 rounded-xl transition dark:hover:bg-slate-700"><i class="fas fa-bell"></i><span>Notifications</span></a>
+                <a href="/community.html" class="flex items-center space-x-3 hover:bg-blue-800 p-3 rounded-xl transition dark:hover:bg-slate-700"><i class="fas fa-comments"></i><span>Community</span></a>
+                <a href="/profile.html" class="flex items-center space-x-3 hover:bg-blue-800 p-3 rounded-xl transition dark:hover:bg-slate-700"><i class="fas fa-user"></i><span>Profile</span></a>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-8 bg-white dark:bg-slate-900">
+            <header class="flex justify-between items-center mb-10">
+                <h2 class="text-2xl font-bold">Main Admin Dashboard</h2>
+                <div class="flex items-center space-x-6">
+                    <!-- Global Search -->
+                    <div class="relative hidden md:block">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="globalSearch" placeholder="Search ID, College, Student..." class="pl-12 pr-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 outline-none dark:bg-slate-800 dark:border-slate-700 w-64 transition-all focus:w-80">
+                    </div>
+
+                        <button id="theme-toggle" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors" title="Toggle dark mode">
+        <i class="fas fa-moon text-gray-600 dark:text-yellow-400"></i>
+    </button>
+
+                    <div class="relative cursor-pointer" id="notificationBell">
+                        <i class="fas fa-bell text-2xl text-gray-600 dark:text-gray-400"></i>
+                        <span id="notificationBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center hidden">0</span>
+                    </div>
+
+                    <div class="flex items-center space-x-4 border-l pl-6 dark:border-slate-700">
+                        <span id="userName" class="font-semibold text-gray-600 dark:text-gray-300">Admin</span>
+                        <button id="logoutBtn" class="text-red-600 hover:text-red-700 font-bold transition">Logout</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Quick Stats Analytics -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100 dark:bg-slate-800 dark:border-slate-700">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center text-xl dark:bg-blue-900 dark:text-blue-300">
+                            <i class="fas fa-university"></i>
+                        </div>
+                        <span class="text-xs font-bold text-green-600 bg-green-100 px-2 py-1 rounded-full dark:bg-green-900 dark:text-green-300">+2 new</span>
+                    </div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">Total Colleges</div>
+                    <div class="text-2xl font-bold" id="statTotalColleges">...</div>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100 dark:bg-slate-800 dark:border-slate-700">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center text-xl dark:bg-indigo-900 dark:text-indigo-300">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">Total Teachers</div>
+                    <div class="text-2xl font-bold" id="statTotalTeachers">...</div>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100 dark:bg-slate-800 dark:border-slate-700">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-green-100 text-green-600 rounded-xl flex items-center justify-center text-xl dark:bg-green-900 dark:text-green-300">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">Allocated Teachers</div>
+                    <div class="text-2xl font-bold" id="statAllocatedTeachers">...</div>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100 dark:bg-slate-800 dark:border-slate-700">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-orange-100 text-orange-600 rounded-xl flex items-center justify-center text-xl dark:bg-orange-900 dark:text-orange-300">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400">Pending Allocation</div>
+                    <div class="text-2xl font-bold" id="statPendingTeachers">...</div>
+                </div>
+            </div>
+
+            <!-- Dashboard Content -->
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Excel Upload Section -->
+                <section class="bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-100 col-span-2 dark:bg-slate-800 dark:border-slate-700">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold">Main Admin Excel System</h3>
+                        <div class="flex space-x-2">
+                            <button id="exportExcel" class="p-2 text-gray-600 hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400" title="Export to Excel">
+                                <i class="fas fa-file-excel text-xl"></i>
+                            </button>
+                            <button id="exportPdf" class="p-2 text-gray-600 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400" title="Export to PDF">
+                                <i class="fas fa-file-pdf text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Drag & Drop Zone -->
+                    <div id="dropZone" class="border-2 border-dashed border-gray-200 rounded-2xl p-10 text-center hover:border-blue-500 hover:bg-blue-50 transition-all cursor-pointer mb-6 dark:border-gray-700 dark:hover:bg-gray-700">
+                        <input type="file" id="excelUpload" accept=".xlsx, .xls" class="hidden">
+                        <div id="uploadStatus">
+                            <i class="fas fa-cloud-upload-alt text-4xl text-blue-500 mb-4 dark:text-blue-400"></i>
+                            <p class="text-gray-600 dark:text-gray-300">Drag & drop teacher Excel file here or <span class="text-blue-600 dark:text-blue-400 font-bold">browse</span></p>
+                            <p class="text-xs text-gray-400 mt-2 dark:text-gray-500">Supports .xlsx, .xls</p>
+                        </div>
+                        <!-- Loading Animation -->
+                        <div id="uploadLoader" class="hidden">
+                            <div class="flex flex-col items-center">
+                                <div class="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mb-4"></div>
+                                <p class="text-blue-600 font-bold">Processing Excel Data...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="allocateBtn" class="w-full bg-blue-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-700 transition hidden mb-6">
+                        <i class="fas fa-magic mr-2"></i>Generate Allocation
+                    </button>
+
+                    <!-- Allocation Table -->
+                    <div id="allocationTableContainer" class="hidden mt-6">
+                        <h4 class="font-bold mb-4 text-gray-700 dark:text-gray-300">Generated Allocation Preview</h4>
+                        <div class="overflow-x-auto border rounded-xl dark:border-gray-700">
+                            <table class="w-full text-left">
+                                <thead class="bg-gray-50 dark:bg-gray-700">
+                                    <tr>
+                                        <th class="p-4 font-bold text-sm text-gray-700 dark:text-gray-200">Teacher ID</th>
+                                        <th class="p-4 font-bold text-sm text-gray-700 dark:text-gray-200">Teacher Name</th>
+                                        <th class="p-4 font-bold text-sm text-gray-700 dark:text-gray-200">DOB</th>
+                                        <th class="p-4 font-bold text-sm text-gray-700 dark:text-gray-200">Allocated College</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="allocationPreviewBody" class="dark:text-gray-300">
+                                    <!-- Rows injected here -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-6 space-y-4 border-t pt-6 dark:border-gray-700">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Allocation Date</label>
+                                    <input type="date" id="allocationDate" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Reporting Time</label>
+                                    <input type="time" id="reportingTime" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                </div>
+                            </div>
+                            <div class="flex space-x-4">
+                                <button id="confirmBtn" class="bg-blue-600 text-white px-8 py-2 rounded-lg font-bold hover:bg-blue-700 transition">
+                                    Confirm & Send
+                                </button>
+                                <button id="regenerateBtn" class="bg-gray-200 text-gray-700 px-8 py-2 rounded-lg font-bold hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition">
+                                    Regenerate Allocation
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Traffic Monitor -->
+                <section class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 dark:bg-gray-800 dark:border-gray-700">
+                    <h3 class="text-xl font-bold mb-6">Student Traffic</h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center">
+                            <span class="dark:text-gray-300">Active Slots</span>
+                            <span class="font-bold text-green-600 dark:text-green-400">12 Active</span>
+                        </div>
+                        <div class="h-2 bg-gray-100 rounded-full dark:bg-gray-700">
+                            <div class="h-full bg-blue-600 w-3/4 rounded-full"></div>
+                        </div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Current load: 75% capacity</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- College List -->
+            <section class="mt-10 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 dark:bg-gray-800 dark:border-gray-700">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold">College Management</h3>
+                    <button onclick="document.getElementById('addCollegeModal').classList.remove('hidden')" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 transition">
+                        <i class="fas fa-plus mr-2"></i>Add College
+                    </button>
+                </div>
+                <div class="overflow-x-auto border rounded-xl dark:border-gray-700">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-50 dark:bg-gray-700">
+                            <tr>
+                                <th class="p-4 font-bold text-gray-700 dark:text-gray-200">College ID</th>
+                                <th class="p-4 font-bold text-gray-700 dark:text-gray-200">College Name</th>
+                                <th class="p-4 font-bold text-gray-700 dark:text-gray-200">Unique ID (Password)</th>
+                                <th class="p-4 font-bold text-gray-700 dark:text-gray-200">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="collegeList" class="dark:text-gray-300">
+                            <!-- Rows injected here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Add College Modal -->
+    <div id="addCollegeModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-2xl shadow-xl w-96 dark:bg-gray-800 dark:border-gray-700">
+            <h3 class="text-xl font-bold mb-6">Add New College</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">College ID</label>
+                    <input type="text" id="newCollegeId" class="w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="e.g. C101">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">College Name</label>
+                    <input type="text" id="newCollegeName" class="w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="e.g. Alpha Engineering College">
+                </div>
+                <div class="flex space-x-4 mt-6">
+                    <button id="saveCollegeBtn" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-bold hover:bg-blue-700 transition">Save</button>
+                    <button onclick="document.getElementById('addCollegeModal').classList.add('hidden')" class="flex-1 bg-gray-100 text-gray-600 py-3 rounded-xl font-bold hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Theme Management removed - handled by theme.js
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user || user.role !== 'main_admin') window.location.href = '/login.html';
+        document.getElementById('userName').innerText = user.name;
+
+        // Stats Loading
+        async function loadStats() {
+            const res = await fetch('/api/admin/stats');
+            const data = await res.json();
+            document.getElementById('statTotalColleges').innerText = data.total_colleges;
+            document.getElementById('statTotalTeachers').innerText = data.total_teachers;
+            document.getElementById('statAllocatedTeachers').innerText = data.allocated_teachers;
+            document.getElementById('statPendingTeachers').innerText = data.pending_teachers;
+        }
+        loadStats();
+
+        // Global Search
+        const globalSearch = document.getElementById('globalSearch');
+        globalSearch.addEventListener('input', async (e) => {
+            const query = e.target.value;
+            if (query.length < 2) return;
+            // Search logic could show a dropdown here
+        });
+
+        // Drag & Drop
+        const dropZone = document.getElementById('dropZone');
+        const excelUpload = document.getElementById('excelUpload');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const uploadLoader = document.getElementById('uploadLoader');
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, e => {
+                e.preventDefault();
+                e.stopPropagation();
+            }, false);
+        });
+
+        dropZone.addEventListener('drop', e => {
+            const file = e.dataTransfer.files[0];
+            handleFileUpload(file);
+        });
+
+        dropZone.addEventListener('click', () => excelUpload.click());
+        excelUpload.addEventListener('change', e => handleFileUpload(e.target.files[0]));
+
+        async function handleFileUpload(file) {
+            if (!file) return;
+            
+            uploadStatus.classList.add('hidden');
+            uploadLoader.classList.remove('hidden');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const res = await fetch('/api/admin/upload-teachers', {
+                method: 'POST',
+                body: formData
+            });
+
+            uploadLoader.classList.add('hidden');
+            uploadStatus.classList.remove('hidden');
+
+            if (res.ok) {
+                const data = await res.json();
+                alert(`Uploaded ${data.count} teachers successfully.`);
+                document.getElementById('allocateBtn').classList.remove('hidden');
+            } else {
+                alert('Upload failed');
+            }
+        }
+
+        // Export
+        document.getElementById('exportExcel').addEventListener('click', () => {
+            window.location.href = '/api/admin/export/excel';
+        });
+
+        document.getElementById('exportPdf').addEventListener('click', () => {
+            window.location.href = '/api/admin/export/pdf';
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/api/logout', { method: 'POST' });
+            localStorage.clear();
+            window.location.href = '/login.html';
+        });
+
+        const allocateBtn = document.getElementById('allocateBtn');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const regenerateBtn = document.getElementById('regenerateBtn');
+        const tableContainer = document.getElementById('allocationTableContainer');
+        const tableBody = document.getElementById('allocationPreviewBody');
+
+        async function generateAllocation() {
+            const res = await fetch('/api/admin/allocate-slots', { method: 'POST' });
+            const data = await res.json();
+            if (res.ok) {
+                tableBody.innerHTML = data.map(item => `
+                    <tr class="border-t dark:border-gray-700">
+                        <td class="p-4 text-sm font-medium dark:text-gray-100">${item.Teacher_ID}</td>
+                        <td class="p-4 text-sm dark:text-gray-300">${item.Teacher_Name}</td>
+                        <td class="p-4 text-sm dark:text-gray-300">${item.Teacher_DOB || 'N/A'}</td>
+                        <td class="p-4 text-sm"><span class="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 px-3 py-1 rounded-full font-bold text-xs">${item.allocated_college}</span></td>
+                    </tr>
+                `).join('');
+                tableContainer.classList.remove('hidden');
+            } else {
+                alert('Allocation failed: ' + (data.error || 'Unknown error'));
+            }
+        }
+
+        allocateBtn.addEventListener('click', generateAllocation);
+        regenerateBtn.addEventListener('click', generateAllocation);
+
+        confirmBtn.addEventListener('click', async () => {
+            const allocationDate = document.getElementById('allocationDate').value;
+            const reportingTime = document.getElementById('reportingTime').value;
+            
+            if (!allocationDate || !reportingTime) {
+                alert('Please select Allocation Date and Reporting Time');
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to confirm these allocations for ${allocationDate} at ${reportingTime}?`)) return;
+            
+            confirmBtn.disabled = true;
+            confirmBtn.innerText = 'Sending...';
+
+            const res = await fetch('/api/admin/confirm-allocation', { 
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ allocation_date: allocationDate, reporting_time: reportingTime })
+            });
+            if (res.ok) {
+                alert('Allocation confirmed and accounts created!');
+                window.location.reload();
+            } else {
+                alert('Confirmation failed');
+                confirmBtn.disabled = false;
+                confirmBtn.innerText = 'Confirm & Send';
+            }
+        });
+
+        // Load colleges for the management table
+        async function loadColleges() {
+            const res = await fetch('/api/admin/colleges');
+            const colleges = await res.json();
+            const list = document.getElementById('collegeList');
+            list.innerHTML = colleges.map(c => `
+                <tr class="border-t dark:border-gray-700">
+                    <td class="p-4 text-sm font-bold text-blue-900 dark:text-blue-400">${c.college_id}</td>
+                    <td class="p-4 text-sm dark:text-gray-300">${c.college_name}</td>
+                    <td class="p-4 text-sm"><span class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded font-mono font-bold text-blue-600 dark:text-blue-400">${c.unique_id_password}</span></td>
+                    <td class="p-4">
+                        <button onclick="deleteCollege(${c.id})" class="text-red-600 hover:text-red-800 transition">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.deleteCollege = async (id) => {
+            if (!confirm('Are you sure you want to delete this college and its admin account?')) return;
+            const res = await fetch(`/api/admin/colleges/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                loadColleges();
+                loadStats();
+            } else {
+                alert('Delete failed');
+            }
+        };
+
+        // Add College
+        document.getElementById('saveCollegeBtn').addEventListener('click', async () => {
+            const college_id = document.getElementById('newCollegeId').value;
+            const college_name = document.getElementById('newCollegeName').value;
+
+            if (!college_id || !college_name) {
+                alert('Please fill all fields');
+                return;
+            }
+
+            const res = await fetch('/api/admin/colleges', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ college_id, college_name })
+            });
+
+            if (res.ok) {
+                document.getElementById('addCollegeModal').classList.add('hidden');
+                document.getElementById('newCollegeId').value = '';
+                document.getElementById('newCollegeName').value = '';
+                loadColleges();
+                loadStats();
+            } else {
+                alert('Failed to add college');
+            }
+        });
+
+        loadColleges();
+    </script>
+</body>
+</html>

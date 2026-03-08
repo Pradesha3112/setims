@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile - SETIMS</title>
+    <meta name="color-scheme" content="light dark">
+<script>
+    // Force Tailwind to use class-based dark mode
+    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark')
+    } else {
+        document.documentElement.classList.remove('dark')
+    }
+</script>
+    <script src="https://cdn.tailwindcss.com"></script>
+     <script>
+    tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {}
+        }
+    }
+</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body class="bg-white text-gray-900 transition-colors duration-500 dark:bg-slate-900 dark:text-white">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="w-64 text-white p-6 hidden lg:block dark:bg-slate-800 border-r dark:border-slate-700">
+            <h1 class="text-2xl font-bold mb-10 text-white">SETIMS</h1>
+            <nav class="space-y-4" id="navLinks">
+                <!-- Links injected based on role -->
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-8 bg-white dark:bg-slate-900">
+            <header class="flex justify-between items-center mb-10">
+                <h2 class="text-2xl font-bold">Your Profile</h2>
+                <div class="flex items-center space-x-6">
+
+                        <button id="theme-toggle" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors" title="Toggle dark mode">
+            <i class="fas fa-moon text-gray-600 dark:text-yellow-400"></i>
+        </button>
+                    <div class="flex items-center space-x-4 border-l pl-6 dark:border-slate-700">
+                        <span id="headerUserName" class="font-semibold text-gray-600 dark:text-gray-300">User</span>
+                        <button id="logoutBtn" class="text-red-600 hover:text-red-700 font-bold transition">Logout</button>
+                    </div>
+                </div>
+            </header>
+
+            <div class="max-w-2xl mx-auto">
+                <section class="bg-gray-50 p-8 rounded-2xl shadow-sm border border-gray-100 dark:bg-slate-800 dark:border-slate-700">
+                    <div class="flex items-center space-x-6 mb-10 border-b pb-8 dark:border-slate-700">
+                        <div id="profileIcon" class="w-20 h-20 rounded-2xl flex items-center justify-center text-3xl text-white">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div>
+                            <h3 id="profileName" class="text-2xl font-bold dark:text-white">Loading...</h3>
+                            <p id="profileRole" class="text-gray-500 uppercase tracking-wider text-sm font-bold dark:text-gray-400">Role</p>
+                        </div>
+                    </div>
+
+                    <form id="profileForm" class="space-y-6">
+                        <div class="grid grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Full Name</label>
+                                <input type="text" id="editName" class="w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none dark:bg-slate-700 dark:border-slate-600 dark:text-white">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Username / ID</label>
+                                <input type="text" id="displayUsername" disabled class="w-full p-3 border rounded-xl bg-gray-100 text-gray-500 cursor-not-allowed dark:bg-slate-900 dark:border-slate-800 dark:text-gray-500">
+                            </div>
+                        </div>
+
+                        <div id="additionalInfo" class="space-y-6">
+                            <!-- Role specific info injected here -->
+                        </div>
+
+                        <div class="pt-6 border-t flex justify-end dark:border-slate-700">
+                            <button type="submit" class="bg-blue-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg">
+                                Update Profile
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Theme Management handled by theme.js
+
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) window.location.href = '/login.html';
+        
+        document.getElementById('headerUserName').innerText = user.name;
+        const sidebar = document.getElementById('sidebar');
+        const nav = document.getElementById('navLinks');
+        const profileIcon = document.getElementById('profileIcon');
+        
+        const config = {
+            'main_admin': { color: 'bg-blue-900', icon: 'bg-blue-600' },
+            'college_admin': { color: 'bg-green-900', icon: 'bg-green-600' },
+            'teacher': { color: 'bg-indigo-900', icon: 'bg-indigo-600' }
+        };
+        
+        sidebar.classList.add(config[user.role]?.color || 'bg-gray-900');
+        profileIcon.classList.add(config[user.role]?.icon || 'bg-gray-600');
+        
+        const dashboardUrl = `/dashboard/${user.role}.html`;
+        nav.innerHTML = `
+            <a href="${dashboardUrl}" class="flex items-center space-x-3 hover:bg-white/10 p-3 rounded-xl transition"><i class="fas fa-home"></i><span>Dashboard</span></a>
+            <a href="/community.html" class="flex items-center space-x-3 hover:bg-white/10 p-3 rounded-xl transition"><i class="fas fa-comments"></i><span>Community</span></a>
+            <a href="/profile.html" class="flex items-center space-x-3 bg-white/20 p-3 rounded-xl"><i class="fas fa-user"></i><span>Profile</span></a>
+        `;
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/api/logout', { method: 'POST' });
+            localStorage.clear();
+            window.location.href = '/login.html';
+        });
+
+        async function fetchProfile() {
+            const res = await fetch('/api/profile');
+            const data = await res.json();
+            
+            document.getElementById('profileName').innerText = data.name;
+            document.getElementById('profileRole').innerText = data.role.replace('_', ' ');
+            document.getElementById('editName').value = data.name;
+            document.getElementById('displayUsername').value = data.username;
+            
+            const infoDiv = document.getElementById('additionalInfo');
+            if (data.role === 'teacher') {
+                infoDiv.innerHTML = `
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Assigned College</label>
+                            <input type="text" value="${data.allocated_college || 'Not Assigned'}" disabled class="w-full p-3 border rounded-xl bg-gray-50 text-gray-500 dark:bg-gray-900 dark:border-gray-800 dark:text-gray-400">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Allocation Date</label>
+                            <input type="text" value="${data.allocation_date || 'TBD'}" disabled class="w-full p-3 border rounded-xl bg-gray-50 text-gray-500 dark:bg-gray-900 dark:border-gray-800 dark:text-gray-400">
+                        </div>
+                    </div>
+                `;
+            } else if (data.role === 'college_admin') {
+                infoDiv.innerHTML = `
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Managing College</label>
+                        <input type="text" value="${data.college_name || 'N/A'}" disabled class="w-full p-3 border rounded-xl bg-gray-50 text-gray-500 dark:bg-gray-900 dark:border-gray-800 dark:text-gray-400">
+                    </div>
+                `;
+            }
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('editName').value;
+            
+            const res = await fetch('/api/profile/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name })
+            });
+            
+            if (res.ok) {
+                alert('Profile updated successfully!');
+                const updatedUser = { ...user, name };
+                localStorage.setItem('user', JSON.stringify(updatedUser));
+                window.location.reload();
+            } else {
+                alert('Failed to update profile');
+            }
+        });
+
+        fetchProfile();
+    </script>
+</body>
+</html>

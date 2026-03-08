@@ -1,0 +1,11 @@
+flask
+flask-sqlalchemy
+flask-login
+flask-migrate
+flask-cors
+pandas
+openpyxl
+werkzeug
+python-dotenv
+numpy<2.0.0
+reportlab
